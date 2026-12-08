@@ -59,11 +59,11 @@ spec:
                   type: string
                 type: array
               commsProtocol:
-                default: mqtt
+                default: poll
                 description: |-
                   CommsProtocol selects the transport used to communicate with the Spacelift backend
-                  for this pool's workers: "mqtt" (default, server push over MQTT) or "poll"
-                  (worker-initiated HTTP long-poll). All workers in the pool use the selected transport.
+                  for this pool's workers: "poll" (default, worker-initiated HTTP long-poll) or "mqtt"
+                  (deprecated server push over MQTT). All workers in the pool use the selected transport.
                 enum:
                 - mqtt
                 - poll
@@ -129,8 +129,9 @@ spec:
                       StartTime before the system will actively try to mark it failed and kill associated containers.
                       Value must be a positive integer.
 
-                      That could be used to specify the maximum duration of a run.
-                      Default: 70 minutes
+                      Set it longer than the worker's run timeout (SPACELIFT_LAUNCHER_RUN_TIMEOUT) plus the pod's
+                      startup time and 80 seconds, so a timed-out run can still report its failure and run after-run hooks.
+                      Default: 81 minutes 20 seconds (the default 70-minute run timeout, 80 seconds, and 10 minutes for startup)
                     format: int64
                     type: integer
                   additionalSidecarContainers:
@@ -203,7 +204,9 @@ spec:
                                     description: Selects a key of a ConfigMap.
                                     properties:
                                       key:
-                                        description: The key to select.
+                                        description: |-
+                                          The key to select from the ConfigMap's Data field.
+                                          Keys in the BinaryData field are not currently propagated to container env vars.
                                         type: string
                                       name:
                                         default: ""
@@ -474,6 +477,11 @@ spec:
                                         Number must be in the range 1 to 65535.
                                         Name must be an IANA_SVC_NAME.
                                       x-kubernetes-int-or-string: true
+                                    protocol:
+                                      description: |-
+                                        Protocol selects the wire protocol for the probe connection.
+                                        Nil defaults to HTTP/1.1.
+                                      type: string
                                     scheme:
                                       description: |-
                                         Scheme to use for connecting to the host.
@@ -587,6 +595,11 @@ spec:
                                         Number must be in the range 1 to 65535.
                                         Name must be an IANA_SVC_NAME.
                                       x-kubernetes-int-or-string: true
+                                    protocol:
+                                      description: |-
+                                        Protocol selects the wire protocol for the probe connection.
+                                        Nil defaults to HTTP/1.1.
+                                      type: string
                                     scheme:
                                       description: |-
                                         Scheme to use for connecting to the host.
@@ -669,6 +682,13 @@ spec:
                             grpc:
                               description: GRPC specifies a GRPC HealthCheckRequest.
                               properties:
+                                mode:
+                                  description: |-
+                                    mode specifies the connection mode for the gRPC health probe.
+                                    Set to "TLS" to use TLS without certificate verification.
+                                    Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+                                    If not specified, the probe uses a plaintext (insecure) connection.
+                                  type: string
                                 port:
                                   description: Port number of the gRPC service. Number
                                     must be in the range 1 to 65535.
@@ -727,6 +747,11 @@ spec:
                                     Number must be in the range 1 to 65535.
                                     Name must be an IANA_SVC_NAME.
                                   x-kubernetes-int-or-string: true
+                                protocol:
+                                  description: |-
+                                    Protocol selects the wire protocol for the probe connection.
+                                    Nil defaults to HTTP/1.1.
+                                  type: string
                                 scheme:
                                   description: |-
                                     Scheme to use for connecting to the host.
@@ -884,6 +909,13 @@ spec:
                             grpc:
                               description: GRPC specifies a GRPC HealthCheckRequest.
                               properties:
+                                mode:
+                                  description: |-
+                                    mode specifies the connection mode for the gRPC health probe.
+                                    Set to "TLS" to use TLS without certificate verification.
+                                    Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+                                    If not specified, the probe uses a plaintext (insecure) connection.
+                                  type: string
                                 port:
                                   description: Port number of the gRPC service. Number
                                     must be in the range 1 to 65535.
@@ -942,6 +974,11 @@ spec:
                                     Number must be in the range 1 to 65535.
                                     Name must be an IANA_SVC_NAME.
                                   x-kubernetes-int-or-string: true
+                                protocol:
+                                  description: |-
+                                    Protocol selects the wire protocol for the probe connection.
+                                    Nil defaults to HTTP/1.1.
+                                  type: string
                                 scheme:
                                   description: |-
                                     Scheme to use for connecting to the host.
@@ -1397,6 +1434,13 @@ spec:
                             grpc:
                               description: GRPC specifies a GRPC HealthCheckRequest.
                               properties:
+                                mode:
+                                  description: |-
+                                    mode specifies the connection mode for the gRPC health probe.
+                                    Set to "TLS" to use TLS without certificate verification.
+                                    Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+                                    If not specified, the probe uses a plaintext (insecure) connection.
+                                  type: string
                                 port:
                                   description: Port number of the gRPC service. Number
                                     must be in the range 1 to 65535.
@@ -1455,6 +1499,11 @@ spec:
                                     Number must be in the range 1 to 65535.
                                     Name must be an IANA_SVC_NAME.
                                   x-kubernetes-int-or-string: true
+                                protocol:
+                                  description: |-
+                                    Protocol selects the wire protocol for the probe connection.
+                                    Nil defaults to HTTP/1.1.
+                                  type: string
                                 scheme:
                                   description: |-
                                     Scheme to use for connecting to the host.
@@ -1595,10 +1644,21 @@ spec:
                             description: VolumeMount describes a mounting of a Volume
                               within a container.
                             properties:
-                              mountPath:
+                              bindMountOptions:
                                 description: |-
-                                  Path within the container at which the volume should be mounted.  Must
-                                  not contain ':'.
+                                  bindMountOptions is the list of additional bind mount options to apply when
+                                  mounting this volume into the container. Allowed values are noexec,
+                                  nodev, and nosuid. These are Linux mount options and have no effect on
+                                  Windows nodes.
+                                  This field is not supported with image volumes.
+                                  This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+                                items:
+                                  type: string
+                                type: array
+                                x-kubernetes-list-type: set
+                              mountPath:
+                                description: Path within the container at which the
+                                  volume should be mounted.
                                 type: string
                               mountPropagation:
                                 description: |-
@@ -2817,6 +2877,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           items:
                             description: |-
                               items if unspecified, each key-value pair in the Data field of the referenced
@@ -2849,6 +2916,13 @@ spec:
                                     May not contain the path element '..'.
                                     May not start with the string '..'.
                                   type: string
+                                user:
+                                  description: |-
+                                    user is Optional: The owner UID of the created file.
+                                    If specified, the item-level user field takes precedence over defaultUser.
+                                    (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                  format: int64
+                                  type: integer
                               required:
                               - key
                               - path
@@ -2936,6 +3010,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           items:
                             description: Items is a list of downward API volume file
                             items:
@@ -3000,6 +3081,13 @@ spec:
                                   - resource
                                   type: object
                                   x-kubernetes-map-type: atomic
+                                user:
+                                  description: |-
+                                    user is Optional: The owner UID of the created file.
+                                    If specified, the item-level user field takes precedence over defaultUser.
+                                    (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                  format: int64
+                                  type: integer
                               required:
                               - path
                               type: object
@@ -3018,6 +3106,18 @@ spec:
                               Must be an empty string (default) or Memory.
                               More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
                             type: string
+                          mode:
+                            description: |-
+                              mode specifies the permission bits for the emptyDir directory, in numeric
+                              notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+                              If not specified, defaults to 0777.
+                              This might be in conflict with other options that affect the file
+                              mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+                              will override the mode specified here.
+                              This field has no effect on Windows.
+                              This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.
+                            format: int32
+                            type: integer
                           sizeLimit:
                             anyOf:
                             - type: integer
@@ -3111,8 +3211,8 @@ spec:
                                       * An existing PVC (PersistentVolumeClaim)
                                       If the provisioner or an external controller can support the specified data source,
                                       it will create a new volume based on the contents of the specified data source.
-                                      When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-                                      and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+                                      dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+                                      copied to dataSource when dataSourceRef.namespace is not specified.
                                       If the namespace is specified, then dataSourceRef will not be copied to dataSource.
                                     properties:
                                       apiGroup:
@@ -3157,7 +3257,6 @@ spec:
                                         specified.
                                       * While dataSource only allows local objects, dataSourceRef allows objects
                                         in any namespaces.
-                                      (Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
                                       (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.
                                     properties:
                                       apiGroup:
@@ -3724,6 +3823,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           sources:
                             description: |-
                               sources is the list of volume projections. Each entry in this list
@@ -3823,6 +3929,13 @@ spec:
                                         Mutually-exclusive with name.  The contents of all selected
                                         ClusterTrustBundles will be unified and deduplicated.
                                       type: string
+                                    user:
+                                      description: |-
+                                        user is Optional: The owner UID of the created file.
+                                        If specified, the item-level user field takes precedence over defaultUser.
+                                        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                      format: int64
+                                      type: integer
                                   required:
                                   - path
                                   type: object
@@ -3863,6 +3976,13 @@ spec:
                                               May not contain the path element '..'.
                                               May not start with the string '..'.
                                             type: string
+                                          user:
+                                            description: |-
+                                              user is Optional: The owner UID of the created file.
+                                              If specified, the item-level user field takes precedence over defaultUser.
+                                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                            format: int64
+                                            type: integer
                                         required:
                                         - key
                                         - path
@@ -3958,6 +4078,13 @@ spec:
                                             - resource
                                             type: object
                                             x-kubernetes-map-type: atomic
+                                          user:
+                                            description: |-
+                                              user is Optional: The owner UID of the created file.
+                                              If specified, the item-level user field takes precedence over defaultUser.
+                                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                            format: int64
+                                            type: integer
                                         required:
                                         - path
                                         type: object
@@ -4065,6 +4192,13 @@ spec:
                                       description: Kubelet's generated CSRs will be
                                         addressed to this signer.
                                       type: string
+                                    user:
+                                      description: |-
+                                        user is Optional: The owner UID of the created file.
+                                        If specified, the item-level user field takes precedence over defaultUser.
+                                        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                      format: int64
+                                      type: integer
                                     userAnnotations:
                                       additionalProperties:
                                         type: string
@@ -4124,6 +4258,13 @@ spec:
                                               May not contain the path element '..'.
                                               May not start with the string '..'.
                                             type: string
+                                          user:
+                                            description: |-
+                                              user is Optional: The owner UID of the created file.
+                                              If specified, the item-level user field takes precedence over defaultUser.
+                                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                            format: int64
+                                            type: integer
                                         required:
                                         - key
                                         - path
@@ -4171,6 +4312,13 @@ spec:
                                         path is the path relative to the mount point of the file to project the
                                         token into.
                                       type: string
+                                    user:
+                                      description: |-
+                                        user is Optional: The owner UID of the created file.
+                                        If specified, the item-level user field takes precedence over defaultUser.
+                                        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                      format: int64
+                                      type: integer
                                   required:
                                   - path
                                   type: object
@@ -4377,6 +4525,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           items:
                             description: |-
                               items If unspecified, each key-value pair in the Data field of the referenced
@@ -4409,6 +4564,13 @@ spec:
                                     May not contain the path element '..'.
                                     May not start with the string '..'.
                                   type: string
+                                user:
+                                  description: |-
+                                    user is Optional: The owner UID of the created file.
+                                    If specified, the item-level user field takes precedence over defaultUser.
+                                    (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                  format: int64
+                                  type: integer
                               required:
                               - key
                               - path
@@ -4576,7 +4738,9 @@ spec:
                                     description: Selects a key of a ConfigMap.
                                     properties:
                                       key:
-                                        description: The key to select.
+                                        description: |-
+                                          The key to select from the ConfigMap's Data field.
+                                          Keys in the BinaryData field are not currently propagated to container env vars.
                                         type: string
                                       name:
                                         default: ""
@@ -4847,6 +5011,11 @@ spec:
                                         Number must be in the range 1 to 65535.
                                         Name must be an IANA_SVC_NAME.
                                       x-kubernetes-int-or-string: true
+                                    protocol:
+                                      description: |-
+                                        Protocol selects the wire protocol for the probe connection.
+                                        Nil defaults to HTTP/1.1.
+                                      type: string
                                     scheme:
                                       description: |-
                                         Scheme to use for connecting to the host.
@@ -4960,6 +5129,11 @@ spec:
                                         Number must be in the range 1 to 65535.
                                         Name must be an IANA_SVC_NAME.
                                       x-kubernetes-int-or-string: true
+                                    protocol:
+                                      description: |-
+                                        Protocol selects the wire protocol for the probe connection.
+                                        Nil defaults to HTTP/1.1.
+                                      type: string
                                     scheme:
                                       description: |-
                                         Scheme to use for connecting to the host.
@@ -5042,6 +5216,13 @@ spec:
                             grpc:
                               description: GRPC specifies a GRPC HealthCheckRequest.
                               properties:
+                                mode:
+                                  description: |-
+                                    mode specifies the connection mode for the gRPC health probe.
+                                    Set to "TLS" to use TLS without certificate verification.
+                                    Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+                                    If not specified, the probe uses a plaintext (insecure) connection.
+                                  type: string
                                 port:
                                   description: Port number of the gRPC service. Number
                                     must be in the range 1 to 65535.
@@ -5100,6 +5281,11 @@ spec:
                                     Number must be in the range 1 to 65535.
                                     Name must be an IANA_SVC_NAME.
                                   x-kubernetes-int-or-string: true
+                                protocol:
+                                  description: |-
+                                    Protocol selects the wire protocol for the probe connection.
+                                    Nil defaults to HTTP/1.1.
+                                  type: string
                                 scheme:
                                   description: |-
                                     Scheme to use for connecting to the host.
@@ -5257,6 +5443,13 @@ spec:
                             grpc:
                               description: GRPC specifies a GRPC HealthCheckRequest.
                               properties:
+                                mode:
+                                  description: |-
+                                    mode specifies the connection mode for the gRPC health probe.
+                                    Set to "TLS" to use TLS without certificate verification.
+                                    Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+                                    If not specified, the probe uses a plaintext (insecure) connection.
+                                  type: string
                                 port:
                                   description: Port number of the gRPC service. Number
                                     must be in the range 1 to 65535.
@@ -5315,6 +5508,11 @@ spec:
                                     Number must be in the range 1 to 65535.
                                     Name must be an IANA_SVC_NAME.
                                   x-kubernetes-int-or-string: true
+                                protocol:
+                                  description: |-
+                                    Protocol selects the wire protocol for the probe connection.
+                                    Nil defaults to HTTP/1.1.
+                                  type: string
                                 scheme:
                                   description: |-
                                     Scheme to use for connecting to the host.
@@ -5770,6 +5968,13 @@ spec:
                             grpc:
                               description: GRPC specifies a GRPC HealthCheckRequest.
                               properties:
+                                mode:
+                                  description: |-
+                                    mode specifies the connection mode for the gRPC health probe.
+                                    Set to "TLS" to use TLS without certificate verification.
+                                    Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+                                    If not specified, the probe uses a plaintext (insecure) connection.
+                                  type: string
                                 port:
                                   description: Port number of the gRPC service. Number
                                     must be in the range 1 to 65535.
@@ -5828,6 +6033,11 @@ spec:
                                     Number must be in the range 1 to 65535.
                                     Name must be an IANA_SVC_NAME.
                                   x-kubernetes-int-or-string: true
+                                protocol:
+                                  description: |-
+                                    Protocol selects the wire protocol for the probe connection.
+                                    Nil defaults to HTTP/1.1.
+                                  type: string
                                 scheme:
                                   description: |-
                                     Scheme to use for connecting to the host.
@@ -5968,10 +6178,21 @@ spec:
                             description: VolumeMount describes a mounting of a Volume
                               within a container.
                             properties:
-                              mountPath:
+                              bindMountOptions:
                                 description: |-
-                                  Path within the container at which the volume should be mounted.  Must
-                                  not contain ':'.
+                                  bindMountOptions is the list of additional bind mount options to apply when
+                                  mounting this volume into the container. Allowed values are noexec,
+                                  nodev, and nosuid. These are Linux mount options and have no effect on
+                                  Windows nodes.
+                                  This field is not supported with image volumes.
+                                  This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+                                items:
+                                  type: string
+                                type: array
+                                x-kubernetes-list-type: set
+                              mountPath:
+                                description: Path within the container at which the
+                                  volume should be mounted.
                                 type: string
                               mountPropagation:
                                 description: |-
@@ -6057,8 +6278,14 @@ spec:
                     description: |-
                       DefaultRunnerImage overrides the default runner image for non-Ansible runs.
                       When set, this image will be used instead of the backend-provided runner image
-                      for Terraform and other non-Ansible stacks.
+                      for Terraform, OpenTofu and other non-Ansible stacks.
                       Default: public.ecr.aws/spacelift/runner-terraform:latest
+                    type: string
+                  defaultScannerImage:
+                    description: |-
+                      DefaultScannerImage overrides the default image for discovery scans.
+                      When set, this image will be used instead of the backend-provided scanner image.
+                      Default: public.ecr.aws/spacelift/runner-scanner:latest
                     type: string
                   dnsConfig:
                     description: |-
@@ -6148,7 +6375,9 @@ spec:
                                   description: Selects a key of a ConfigMap.
                                   properties:
                                     key:
-                                      description: The key to select.
+                                      description: |-
+                                        The key to select from the ConfigMap's Data field.
+                                        Keys in the BinaryData field are not currently propagated to container env vars.
                                       type: string
                                     name:
                                       default: ""
@@ -6412,6 +6641,11 @@ spec:
                                       Number must be in the range 1 to 65535.
                                       Name must be an IANA_SVC_NAME.
                                     x-kubernetes-int-or-string: true
+                                  protocol:
+                                    description: |-
+                                      Protocol selects the wire protocol for the probe connection.
+                                      Nil defaults to HTTP/1.1.
+                                    type: string
                                   scheme:
                                     description: |-
                                       Scheme to use for connecting to the host.
@@ -6525,6 +6759,11 @@ spec:
                                       Number must be in the range 1 to 65535.
                                       Name must be an IANA_SVC_NAME.
                                     x-kubernetes-int-or-string: true
+                                  protocol:
+                                    description: |-
+                                      Protocol selects the wire protocol for the probe connection.
+                                      Nil defaults to HTTP/1.1.
+                                    type: string
                                   scheme:
                                     description: |-
                                       Scheme to use for connecting to the host.
@@ -6842,10 +7081,21 @@ spec:
                           description: VolumeMount describes a mounting of a Volume
                             within a container.
                           properties:
-                            mountPath:
+                            bindMountOptions:
                               description: |-
-                                Path within the container at which the volume should be mounted.  Must
-                                not contain ':'.
+                                bindMountOptions is the list of additional bind mount options to apply when
+                                mounting this volume into the container. Allowed values are noexec,
+                                nodev, and nosuid. These are Linux mount options and have no effect on
+                                Windows nodes.
+                                This field is not supported with image volumes.
+                                This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+                              items:
+                                type: string
+                              type: array
+                              x-kubernetes-list-type: set
+                            mountPath:
+                              description: Path within the container at which the
+                                volume should be mounted.
                               type: string
                             mountPropagation:
                               description: |-
@@ -6982,7 +7232,9 @@ spec:
                                   description: Selects a key of a ConfigMap.
                                   properties:
                                     key:
-                                      description: The key to select.
+                                      description: |-
+                                        The key to select from the ConfigMap's Data field.
+                                        Keys in the BinaryData field are not currently propagated to container env vars.
                                       type: string
                                     name:
                                       default: ""
@@ -7246,6 +7498,11 @@ spec:
                                       Number must be in the range 1 to 65535.
                                       Name must be an IANA_SVC_NAME.
                                     x-kubernetes-int-or-string: true
+                                  protocol:
+                                    description: |-
+                                      Protocol selects the wire protocol for the probe connection.
+                                      Nil defaults to HTTP/1.1.
+                                    type: string
                                   scheme:
                                     description: |-
                                       Scheme to use for connecting to the host.
@@ -7359,6 +7616,11 @@ spec:
                                       Number must be in the range 1 to 65535.
                                       Name must be an IANA_SVC_NAME.
                                     x-kubernetes-int-or-string: true
+                                  protocol:
+                                    description: |-
+                                      Protocol selects the wire protocol for the probe connection.
+                                      Nil defaults to HTTP/1.1.
+                                    type: string
                                   scheme:
                                     description: |-
                                       Scheme to use for connecting to the host.
@@ -7676,10 +7938,21 @@ spec:
                           description: VolumeMount describes a mounting of a Volume
                             within a container.
                           properties:
-                            mountPath:
+                            bindMountOptions:
                               description: |-
-                                Path within the container at which the volume should be mounted.  Must
-                                not contain ':'.
+                                bindMountOptions is the list of additional bind mount options to apply when
+                                mounting this volume into the container. Allowed values are noexec,
+                                nodev, and nosuid. These are Linux mount options and have no effect on
+                                Windows nodes.
+                                This field is not supported with image volumes.
+                                This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+                              items:
+                                type: string
+                              type: array
+                              x-kubernetes-list-type: set
+                            mountPath:
+                              description: Path within the container at which the
+                                volume should be mounted.
                               type: string
                             mountPropagation:
                               description: |-
@@ -7767,6 +8040,17 @@ spec:
                       More info: https://kubernetes.io/docs/concepts/configuration/assign-pod-node/
                     type: object
                     x-kubernetes-map-type: atomic
+                  priorityClassName:
+                    description: |-
+                      PriorityClassName is the name of a PriorityClass to assign to worker pods.
+                      The scheduler may preempt lower-priority pods to make room for
+                      higher-priority ones. Workers with a priority at least as high as the other
+                      workloads on their nodes cannot be preempted by them, but a high class also
+                      lets every worker pod preempt lower-priority workloads. A class with
+                      preemptionPolicy: Never keeps the scheduling priority without preempting
+                      anything. If unset, the cluster's default PriorityClass applies, or
+                      priority 0 when there is none.
+                    type: string
                   runtimeClassName:
                     description: |-
                       RuntimeClassName refers to a RuntimeClass object in the node.k8s.io group, which should be used
@@ -7876,11 +8160,8 @@ spec:
                           Eligible volumes are in-tree FibreChannel and iSCSI volumes, and all CSI volumes
                           whose CSI driver announces SELinux support by setting spec.seLinuxMount: true in their
                           CSIDriver instance. Other volumes are always re-labelled recursively.
-                          "MountOption" value is allowed only when SELinuxMount feature gate is enabled.
 
-                          If not specified and SELinuxMount feature gate is enabled, "MountOption" is used.
-                          If not specified and SELinuxMount feature gate is disabled, "MountOption" is used for ReadWriteOncePod volumes
-                          and "Recursive" for all other volumes.
+                          If not specified, "MountOption" is used.
 
                           This field affects only Pods that have SELinux label set, either in PodSecurityContext or in SecurityContext of all containers.
 
@@ -8472,6 +8753,13 @@ spec:
                                 mode, like fsGroup, and the result can be other mode bits set.
                               format: int32
                               type: integer
+                            defaultUser:
+                              description: |-
+                                defaultUser is Optional: The owner UID of the created files by default.
+                                The defaultUser field is only used as a fallback when the item-level user field is unset.
+                                (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                              format: int64
+                              type: integer
                             items:
                               description: |-
                                 items if unspecified, each key-value pair in the Data field of the referenced
@@ -8505,6 +8793,13 @@ spec:
                                       May not contain the path element '..'.
                                       May not start with the string '..'.
                                     type: string
+                                  user:
+                                    description: |-
+                                      user is Optional: The owner UID of the created file.
+                                      If specified, the item-level user field takes precedence over defaultUser.
+                                      (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                    format: int64
+                                    type: integer
                                 required:
                                 - key
                                 - path
@@ -8592,6 +8887,13 @@ spec:
                                 mode, like fsGroup, and the result can be other mode bits set.
                               format: int32
                               type: integer
+                            defaultUser:
+                              description: |-
+                                defaultUser is Optional: The owner UID of the created files by default.
+                                The defaultUser field is only used as a fallback when the item-level user field is unset.
+                                (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                              format: int64
+                              type: integer
                             items:
                               description: Items is a list of downward API volume
                                 file
@@ -8657,6 +8959,13 @@ spec:
                                     - resource
                                     type: object
                                     x-kubernetes-map-type: atomic
+                                  user:
+                                    description: |-
+                                      user is Optional: The owner UID of the created file.
+                                      If specified, the item-level user field takes precedence over defaultUser.
+                                      (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                    format: int64
+                                    type: integer
                                 required:
                                 - path
                                 type: object
@@ -8675,6 +8984,18 @@ spec:
                                 Must be an empty string (default) or Memory.
                                 More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
                               type: string
+                            mode:
+                              description: |-
+                                mode specifies the permission bits for the emptyDir directory, in numeric
+                                notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+                                If not specified, defaults to 0777.
+                                This might be in conflict with other options that affect the file
+                                mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+                                will override the mode specified here.
+                                This field has no effect on Windows.
+                                This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.
+                              format: int32
+                              type: integer
                             sizeLimit:
                               anyOf:
                               - type: integer
@@ -8768,8 +9089,8 @@ spec:
                                         * An existing PVC (PersistentVolumeClaim)
                                         If the provisioner or an external controller can support the specified data source,
                                         it will create a new volume based on the contents of the specified data source.
-                                        When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-                                        and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+                                        dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+                                        copied to dataSource when dataSourceRef.namespace is not specified.
                                         If the namespace is specified, then dataSourceRef will not be copied to dataSource.
                                       properties:
                                         apiGroup:
@@ -8814,7 +9135,6 @@ spec:
                                           specified.
                                         * While dataSource only allows local objects, dataSourceRef allows objects
                                           in any namespaces.
-                                        (Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
                                         (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.
                                       properties:
                                         apiGroup:
@@ -9382,6 +9702,13 @@ spec:
                                 mode, like fsGroup, and the result can be other mode bits set.
                               format: int32
                               type: integer
+                            defaultUser:
+                              description: |-
+                                defaultUser is Optional: The owner UID of the created files by default.
+                                The defaultUser field is only used as a fallback when the item-level user field is unset.
+                                (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                              format: int64
+                              type: integer
                             sources:
                               description: |-
                                 sources is the list of volume projections. Each entry in this list
@@ -9481,6 +9808,13 @@ spec:
                                           Mutually-exclusive with name.  The contents of all selected
                                           ClusterTrustBundles will be unified and deduplicated.
                                         type: string
+                                      user:
+                                        description: |-
+                                          user is Optional: The owner UID of the created file.
+                                          If specified, the item-level user field takes precedence over defaultUser.
+                                          (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                        format: int64
+                                        type: integer
                                     required:
                                     - path
                                     type: object
@@ -9521,6 +9855,13 @@ spec:
                                                 May not contain the path element '..'.
                                                 May not start with the string '..'.
                                               type: string
+                                            user:
+                                              description: |-
+                                                user is Optional: The owner UID of the created file.
+                                                If specified, the item-level user field takes precedence over defaultUser.
+                                                (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                              format: int64
+                                              type: integer
                                           required:
                                           - key
                                           - path
@@ -9617,6 +9958,13 @@ spec:
                                               - resource
                                               type: object
                                               x-kubernetes-map-type: atomic
+                                            user:
+                                              description: |-
+                                                user is Optional: The owner UID of the created file.
+                                                If specified, the item-level user field takes precedence over defaultUser.
+                                                (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                              format: int64
+                                              type: integer
                                           required:
                                           - path
                                           type: object
@@ -9724,6 +10072,13 @@ spec:
                                         description: Kubelet's generated CSRs will
                                           be addressed to this signer.
                                         type: string
+                                      user:
+                                        description: |-
+                                          user is Optional: The owner UID of the created file.
+                                          If specified, the item-level user field takes precedence over defaultUser.
+                                          (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                        format: int64
+                                        type: integer
                                       userAnnotations:
                                         additionalProperties:
                                           type: string
@@ -9783,6 +10138,13 @@ spec:
                                                 May not contain the path element '..'.
                                                 May not start with the string '..'.
                                               type: string
+                                            user:
+                                              description: |-
+                                                user is Optional: The owner UID of the created file.
+                                                If specified, the item-level user field takes precedence over defaultUser.
+                                                (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                              format: int64
+                                              type: integer
                                           required:
                                           - key
                                           - path
@@ -9830,6 +10192,13 @@ spec:
                                           path is the path relative to the mount point of the file to project the
                                           token into.
                                         type: string
+                                      user:
+                                        description: |-
+                                          user is Optional: The owner UID of the created file.
+                                          If specified, the item-level user field takes precedence over defaultUser.
+                                          (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                        format: int64
+                                        type: integer
                                     required:
                                     - path
                                     type: object
@@ -10036,6 +10405,13 @@ spec:
                                 mode, like fsGroup, and the result can be other mode bits set.
                               format: int32
                               type: integer
+                            defaultUser:
+                              description: |-
+                                defaultUser is Optional: The owner UID of the created files by default.
+                                The defaultUser field is only used as a fallback when the item-level user field is unset.
+                                (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                              format: int64
+                              type: integer
                             items:
                               description: |-
                                 items If unspecified, each key-value pair in the Data field of the referenced
@@ -10069,6 +10445,13 @@ spec:
                                       May not contain the path element '..'.
                                       May not start with the string '..'.
                                     type: string
+                                  user:
+                                    description: |-
+                                      user is Optional: The owner UID of the created file.
+                                      If specified, the item-level user field takes precedence over defaultUser.
+                                      (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                    format: int64
+                                    type: integer
                                 required:
                                 - key
                                 - path
@@ -10200,7 +10583,9 @@ spec:
                                   description: Selects a key of a ConfigMap.
                                   properties:
                                     key:
-                                      description: The key to select.
+                                      description: |-
+                                        The key to select from the ConfigMap's Data field.
+                                        Keys in the BinaryData field are not currently propagated to container env vars.
                                       type: string
                                     name:
                                       default: ""
@@ -10464,6 +10849,11 @@ spec:
                                       Number must be in the range 1 to 65535.
                                       Name must be an IANA_SVC_NAME.
                                     x-kubernetes-int-or-string: true
+                                  protocol:
+                                    description: |-
+                                      Protocol selects the wire protocol for the probe connection.
+                                      Nil defaults to HTTP/1.1.
+                                    type: string
                                   scheme:
                                     description: |-
                                       Scheme to use for connecting to the host.
@@ -10577,6 +10967,11 @@ spec:
                                       Number must be in the range 1 to 65535.
                                       Name must be an IANA_SVC_NAME.
                                     x-kubernetes-int-or-string: true
+                                  protocol:
+                                    description: |-
+                                      Protocol selects the wire protocol for the probe connection.
+                                      Nil defaults to HTTP/1.1.
+                                    type: string
                                   scheme:
                                     description: |-
                                       Scheme to use for connecting to the host.
@@ -10894,10 +11289,21 @@ spec:
                           description: VolumeMount describes a mounting of a Volume
                             within a container.
                           properties:
-                            mountPath:
+                            bindMountOptions:
                               description: |-
-                                Path within the container at which the volume should be mounted.  Must
-                                not contain ':'.
+                                bindMountOptions is the list of additional bind mount options to apply when
+                                mounting this volume into the container. Allowed values are noexec,
+                                nodev, and nosuid. These are Linux mount options and have no effect on
+                                Windows nodes.
+                                This field is not supported with image volumes.
+                                This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+                              items:
+                                type: string
+                              type: array
+                              x-kubernetes-list-type: set
+                            mountPath:
+                              description: Path within the container at which the
+                                volume should be mounted.
                               type: string
                             mountPropagation:
                               description: |-
@@ -11172,6 +11578,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           items:
                             description: |-
                               items if unspecified, each key-value pair in the Data field of the referenced
@@ -11204,6 +11617,13 @@ spec:
                                     May not contain the path element '..'.
                                     May not start with the string '..'.
                                   type: string
+                                user:
+                                  description: |-
+                                    user is Optional: The owner UID of the created file.
+                                    If specified, the item-level user field takes precedence over defaultUser.
+                                    (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                  format: int64
+                                  type: integer
                               required:
                               - key
                               - path
@@ -11291,6 +11711,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           items:
                             description: Items is a list of downward API volume file
                             items:
@@ -11355,6 +11782,13 @@ spec:
                                   - resource
                                   type: object
                                   x-kubernetes-map-type: atomic
+                                user:
+                                  description: |-
+                                    user is Optional: The owner UID of the created file.
+                                    If specified, the item-level user field takes precedence over defaultUser.
+                                    (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                  format: int64
+                                  type: integer
                               required:
                               - path
                               type: object
@@ -11373,6 +11807,18 @@ spec:
                               Must be an empty string (default) or Memory.
                               More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
                             type: string
+                          mode:
+                            description: |-
+                              mode specifies the permission bits for the emptyDir directory, in numeric
+                              notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+                              If not specified, defaults to 0777.
+                              This might be in conflict with other options that affect the file
+                              mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+                              will override the mode specified here.
+                              This field has no effect on Windows.
+                              This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.
+                            format: int32
+                            type: integer
                           sizeLimit:
                             anyOf:
                             - type: integer
@@ -11466,8 +11912,8 @@ spec:
                                       * An existing PVC (PersistentVolumeClaim)
                                       If the provisioner or an external controller can support the specified data source,
                                       it will create a new volume based on the contents of the specified data source.
-                                      When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-                                      and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+                                      dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+                                      copied to dataSource when dataSourceRef.namespace is not specified.
                                       If the namespace is specified, then dataSourceRef will not be copied to dataSource.
                                     properties:
                                       apiGroup:
@@ -11512,7 +11958,6 @@ spec:
                                         specified.
                                       * While dataSource only allows local objects, dataSourceRef allows objects
                                         in any namespaces.
-                                      (Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
                                       (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.
                                     properties:
                                       apiGroup:
@@ -12079,6 +12524,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           sources:
                             description: |-
                               sources is the list of volume projections. Each entry in this list
@@ -12178,6 +12630,13 @@ spec:
                                         Mutually-exclusive with name.  The contents of all selected
                                         ClusterTrustBundles will be unified and deduplicated.
                                       type: string
+                                    user:
+                                      description: |-
+                                        user is Optional: The owner UID of the created file.
+                                        If specified, the item-level user field takes precedence over defaultUser.
+                                        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                      format: int64
+                                      type: integer
                                   required:
                                   - path
                                   type: object
@@ -12218,6 +12677,13 @@ spec:
                                               May not contain the path element '..'.
                                               May not start with the string '..'.
                                             type: string
+                                          user:
+                                            description: |-
+                                              user is Optional: The owner UID of the created file.
+                                              If specified, the item-level user field takes precedence over defaultUser.
+                                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                            format: int64
+                                            type: integer
                                         required:
                                         - key
                                         - path
@@ -12313,6 +12779,13 @@ spec:
                                             - resource
                                             type: object
                                             x-kubernetes-map-type: atomic
+                                          user:
+                                            description: |-
+                                              user is Optional: The owner UID of the created file.
+                                              If specified, the item-level user field takes precedence over defaultUser.
+                                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                            format: int64
+                                            type: integer
                                         required:
                                         - path
                                         type: object
@@ -12420,6 +12893,13 @@ spec:
                                       description: Kubelet's generated CSRs will be
                                         addressed to this signer.
                                       type: string
+                                    user:
+                                      description: |-
+                                        user is Optional: The owner UID of the created file.
+                                        If specified, the item-level user field takes precedence over defaultUser.
+                                        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                      format: int64
+                                      type: integer
                                     userAnnotations:
                                       additionalProperties:
                                         type: string
@@ -12479,6 +12959,13 @@ spec:
                                               May not contain the path element '..'.
                                               May not start with the string '..'.
                                             type: string
+                                          user:
+                                            description: |-
+                                              user is Optional: The owner UID of the created file.
+                                              If specified, the item-level user field takes precedence over defaultUser.
+                                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                            format: int64
+                                            type: integer
                                         required:
                                         - key
                                         - path
@@ -12526,6 +13013,13 @@ spec:
                                         path is the path relative to the mount point of the file to project the
                                         token into.
                                       type: string
+                                    user:
+                                      description: |-
+                                        user is Optional: The owner UID of the created file.
+                                        If specified, the item-level user field takes precedence over defaultUser.
+                                        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                      format: int64
+                                      type: integer
                                   required:
                                   - path
                                   type: object
@@ -12732,6 +13226,13 @@ spec:
                               mode, like fsGroup, and the result can be other mode bits set.
                             format: int32
                             type: integer
+                          defaultUser:
+                            description: |-
+                              defaultUser is Optional: The owner UID of the created files by default.
+                              The defaultUser field is only used as a fallback when the item-level user field is unset.
+                              (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                            format: int64
+                            type: integer
                           items:
                             description: |-
                               items If unspecified, each key-value pair in the Data field of the referenced
@@ -12764,6 +13265,13 @@ spec:
                                     May not contain the path element '..'.
                                     May not start with the string '..'.
                                   type: string
+                                user:
+                                  description: |-
+                                    user is Optional: The owner UID of the created file.
+                                    If specified, the item-level user field takes precedence over defaultUser.
+                                    (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+                                  format: int64
+                                  type: integer
                               required:
                               - key
                               - path
@@ -12859,10 +13367,12 @@ spec:
                     type: object
                 type: object
               pollCommsURL:
+                default: https://app.spacelift.io
                 description: |-
                   PollCommsURL is the base URL of the Spacelift worker communication server used when
-                  CommsProtocol is "poll" (for example https://app.spacelift.io). It is required
-                  when CommsProtocol is "poll" and ignored otherwise.
+                  CommsProtocol is "poll". It defaults to the EU SaaS server; US-region accounts must
+                  set https://app.us.spacelift.io and self-hosted installations their own server URL.
+                  It is ignored when CommsProtocol is "mqtt".
                 type: string
               poolSize:
                 description: PoolSize is the desired size of your worker pool.
@@ -12906,8 +13416,8 @@ spec:
                 type: string
               spaceliftAPICredentials:
                 description: |-
-                  SpaceliftAPICredentials references a secret containing API credentials. This takes
-                  precedence over the controller level credentials
+                  SpaceliftAPICredentials references a secret, in the namespace of the WorkerPool,
+                  containing API credentials. This takes precedence over the controller level credentials
                 properties:
                   keyEndpointField:
                     default: endpoint
@@ -12925,9 +13435,8 @@ spec:
                       holds the Spacelift API key secret.
                     type: string
                   secretName:
-                    description: |-
-                      SecretName is the name of the Secret, in the WorkerPool's namespace, containing
-                      the Spacelift API credentials.
+                    description: SecretName is the name of the Secret containing the
+                      Spacelift API credentials.
                     minLength: 1
                     type: string
                 required:
@@ -13029,6 +13538,11 @@ spec:
             - selector
             type: object
         type: object
+        x-kubernetes-validations:
+        - message: token and privateKey cannot be added or removed after the WorkerPool
+            is created; create a new WorkerPool to change how it is registered
+          rule: (has(self.spec) && has(self.spec.token)) == (has(oldSelf.spec) &&
+            has(oldSelf.spec.token))
     served: true
     storage: true
     subresources:
