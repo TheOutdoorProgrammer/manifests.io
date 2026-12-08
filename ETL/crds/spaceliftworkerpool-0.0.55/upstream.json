@@ -1,0 +1,35 @@
+{
+  "product": "spaceliftworkerpool",
+  "version": "0.0.55",
+  "repository": "spacelift-io/spacelift-helm-charts",
+  "tag": "v0.89.0",
+  "commit": "52511b14b5f716360b092d8d739a979b0e926280",
+  "files": [
+    {
+      "path": "spacelift-workerpool-controller__config__crd__bases__workers.spacelift.io_clusterworkerpools.yaml",
+      "url": "https://raw.githubusercontent.com/spacelift-io/spacelift-helm-charts/52511b14b5f716360b092d8d739a979b0e926280/spacelift-workerpool-controller/config/crd/bases/workers.spacelift.io_clusterworkerpools.yaml",
+      "sha256": "de633f5942a835f89402650039cf9fa3b988054341a9e24abf726a1b84667a0e"
+    },
+    {
+      "path": "spacelift-workerpool-controller__config__crd__bases__workers.spacelift.io_clusterworkers.yaml",
+      "url": "https://raw.githubusercontent.com/spacelift-io/spacelift-helm-charts/52511b14b5f716360b092d8d739a979b0e926280/spacelift-workerpool-controller/config/crd/bases/workers.spacelift.io_clusterworkers.yaml",
+      "sha256": "6ce608c373024334a5a7ea7f86a0ded9803cb0f97f394c4766040b08c3b8bb52"
+    },
+    {
+      "path": "spacelift-workerpool-controller__config__crd__bases__workers.spacelift.io_workerpoolbindings.yaml",
+      "url": "https://raw.githubusercontent.com/spacelift-io/spacelift-helm-charts/52511b14b5f716360b092d8d739a979b0e926280/spacelift-workerpool-controller/config/crd/bases/workers.spacelift.io_workerpoolbindings.yaml",
+      "sha256": "061f3002bb747672c401855487248e03d0e6e2536fb6b79ed5c22a9248536d87"
+    },
+    {
+      "path": "spacelift-workerpool-controller__config__crd__bases__workers.spacelift.io_workerpools.yaml",
+      "url": "https://raw.githubusercontent.com/spacelift-io/spacelift-helm-charts/52511b14b5f716360b092d8d739a979b0e926280/spacelift-workerpool-controller/config/crd/bases/workers.spacelift.io_workerpools.yaml",
+      "sha256": "f43e506c796e44939e8b653c2c8704be3174d8f02a6dc2392bc80ec71112c303"
+    },
+    {
+      "path": "spacelift-workerpool-controller__config__crd__bases__workers.spacelift.io_workers.yaml",
+      "url": "https://raw.githubusercontent.com/spacelift-io/spacelift-helm-charts/52511b14b5f716360b092d8d739a979b0e926280/spacelift-workerpool-controller/config/crd/bases/workers.spacelift.io_workers.yaml",
+      "sha256": "84b72a4de556d6103c0ba6e8a2141fd49df1dcd81c8cae25bdd3e52998a38645"
+    }
+  ],
+  "target": "ETL/crds/spaceliftworkerpool-0.0.55"
+}
