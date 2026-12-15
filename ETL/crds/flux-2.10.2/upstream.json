@@ -1,0 +1,14 @@
+{
+  "product": "flux",
+  "version": "2.10.2",
+  "repository": "fluxcd/flux2",
+  "tag": "v2.10.2",
+  "files": [
+    {
+      "path": "install.yaml",
+      "url": "https://github.com/fluxcd/flux2/releases/download/v2.10.2/install.yaml",
+      "sha256": "428a968ef6b2bcb3c2b9b99ec03add8cf2384374c2df3fedb2e8c32e3c8fc374"
+    }
+  ],
+  "target": "ETL/crds/flux-2.10.2"
+}

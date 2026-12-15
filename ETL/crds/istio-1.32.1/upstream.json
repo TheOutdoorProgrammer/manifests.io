@@ -1,0 +1,15 @@
+{
+  "product": "istio",
+  "version": "1.32.1",
+  "repository": "istio/istio",
+  "tag": "1.32.1",
+  "commit": "bb2b5b93fe0eb525c307b4f62fa98a01bc4dfd39",
+  "files": [
+    {
+      "path": "manifests__charts__base__files__crd-all.gen.yaml",
+      "url": "https://raw.githubusercontent.com/istio/istio/bb2b5b93fe0eb525c307b4f62fa98a01bc4dfd39/manifests/charts/base/files/crd-all.gen.yaml",
+      "sha256": "c65d3908ee5eefea7cb5f3baad2622455fd7b483e920ee428500b44da73f2601"
+    }
+  ],
+  "target": "ETL/crds/istio-1.32.1"
+}
