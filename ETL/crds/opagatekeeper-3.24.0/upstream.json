@@ -1,0 +1,15 @@
+{
+  "product": "opagatekeeper",
+  "version": "3.24.0",
+  "repository": "open-policy-agent/gatekeeper",
+  "tag": "v3.24.0",
+  "commit": "bc757938903e3e17ec1f9a9b0d90515c8ea763f8",
+  "files": [
+    {
+      "path": "deploy__gatekeeper.yaml",
+      "url": "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/bc757938903e3e17ec1f9a9b0d90515c8ea763f8/deploy/gatekeeper.yaml",
+      "sha256": "1ac4138e0a115f0b72685dd0cc7ff9eed2612bb0880fb5e435a3b73019c1de8b"
+    }
+  ],
+  "target": "ETL/crds/opagatekeeper-3.24.0"
+}

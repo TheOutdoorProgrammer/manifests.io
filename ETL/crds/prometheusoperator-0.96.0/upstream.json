@@ -1,0 +1,60 @@
+{
+  "product": "prometheusoperator",
+  "version": "0.96.0",
+  "repository": "prometheus-operator/prometheus-operator",
+  "tag": "v0.96.0",
+  "commit": "58a89e91664749654874a06d26cb654755efb48e",
+  "files": [
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_alertmanagerconfigs.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagerconfigs.yaml",
+      "sha256": "81503f56139c49e16749d7c4be3133f0148f352defd09d168314c5400d764c24"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_alertmanagers.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagers.yaml",
+      "sha256": "b92033572885a807a6618d157788231d30624c129239899e4288e4ccb2e50565"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_podmonitors.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_podmonitors.yaml",
+      "sha256": "c5c36f8972d1a4e61a1c24394c401fbb2b872698e7630268aff3dae9a303a86c"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_probes.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_probes.yaml",
+      "sha256": "466895f5165ec1c4d85f23188c4fe6d81bbcd9ac344f16cb50ff0a3ce325f8c6"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_prometheusagents.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_prometheusagents.yaml",
+      "sha256": "3f1afc2a9f20f1082c4075eb0c16c7eff9efc7a197f1bf57727fa273b95acb39"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_prometheuses.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_prometheuses.yaml",
+      "sha256": "0424ba0bb7e0e3c1a7063de66c9d1e1a14cefa631dc54c8f920c4d9e11d8baaa"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_prometheusrules.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml",
+      "sha256": "775f47be1659f21f355b356c118a077ea10802eecb766991d02affdf6d5cc8ef"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_scrapeconfigs.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_scrapeconfigs.yaml",
+      "sha256": "42e47b0e66c526b3a8e22c6934d01dd708fe858b2d900ca2989e7979273d1c5e"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_servicemonitors.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml",
+      "sha256": "df0799848d7fcb2beb7c58fbb9443f532a472f55ea12935344c5af8737a3ca75"
+    },
+    {
+      "path": "example__prometheus-operator-crd__monitoring.coreos.com_thanosrulers.yaml",
+      "url": "https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/58a89e91664749654874a06d26cb654755efb48e/example/prometheus-operator-crd/monitoring.coreos.com_thanosrulers.yaml",
+      "sha256": "77fc2f79f448058bae2ba42c2fd913cf39ef1c69d61fd0c7e78e5be2e24fe5ab"
+    }
+  ],
+  "target": "ETL/crds/prometheusoperator-0.96.0"
+}
