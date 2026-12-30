@@ -40,7 +40,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "esbuild": "0.28.2",
     "jsdom": "^31.0.1",
-    "miniflare": "5.20260911.0-alpha",
+    "miniflare": "5.20261217.1",
     "typescript": "^7.0.2",
     "url-search-params-polyfill": "8.2.5",
     "vite": "^8.3.8",
